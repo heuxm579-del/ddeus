@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ХУЙ — языковая сборка</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08090d;color:#f4f1ea;font-family:Arial,Helvetica,sans-serif}
+  body{display:grid;place-items:center}
+  .bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 48%,#24202b 0%,#101116 42%,#07080b 100%)}
+  .grain{position:fixed;inset:-50%;opacity:.09;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E")}
+  .words{position:fixed;inset:0;overflow:hidden}
+  .word{position:absolute;white-space:nowrap;color:#aaa4b1;opacity:0;letter-spacing:.02em;font-weight:700;cursor:grab;touch-action:none;user-select:none;animation:appear 1.2s ease forwards, drift 8s ease-in-out infinite alternate}
+  .word.dragging{cursor:grabbing;animation:appear 1.2s ease forwards!important;z-index:3;color:#f4dfff;opacity:.85!important;text-shadow:0 0 16px #d3a8ff66}
+  @keyframes appear{to{opacity:.24}}
+  @keyframes drift{from{transform:translate3d(-8px,-5px,0) rotate(-5deg)}to{transform:translate3d(10px,8px,0) rotate(5deg)}}
+  .hero{position:relative;z-index:2;text-align:center;display:grid;place-items:center;width:100%;height:100%;padding:5vw}
+  h1{font-size:clamp(5.5rem,27vw,26rem);line-height:.78;letter-spacing:-.095em;margin:0;font-weight:1000;color:#f4f0e8;text-shadow:0 0 25px #ffffff20,0 0 90px #d3a8ff28;animation:reveal 2s cubic-bezier(.2,.8,.2,1) both;cursor:pointer;user-select:none;position:relative;transition:left .12s ease,top .12s ease;touch-action:manipulation}
+  h1:active{transform:scale(.96)}
+  @keyframes reveal{from{opacity:0;transform:scale(.72);filter:blur(18px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+  .sub{margin-top:clamp(22px,4vh,42px);font-size:clamp(10px,1.2vw,14px);letter-spacing:.32em;text-transform:uppercase;color:#8d8995;opacity:0;animation:appear 1s 1.3s forwards}
+  .controls{position:fixed;z-index:4;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+  button{border:1px solid #ffffff30;background:#111219bb;color:#eee;border-radius:999px;padding:10px 16px;font-size:12px;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(10px)}
+  button:hover{background:#292431}
+  .counter{position:fixed;right:22px;top:20px;color:#77717f;font-size:10px;letter-spacing:.18em}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"></div><div class="words" id="words"></div><div class="grain"></div>
+<main class="hero">
+  <div>
+    <h1 id="teleportWord" title="Нажми, чтобы телепортировать">ХУЙ</h1>
+    <div class="sub">одна идея · много языков</div>
+  </div>
+</main>
+<div class="counter">LINGUISTIC NONSENSE / 001</div>
+<div class="controls">
+  <button id="again">ПЕРЕСОБРАТЬ</button>
+  <button id="toggle">СКРЫТЬ СЛОВА</button>
+</div>
+<script>
+const terms = [
+  "dick","cock","penis","pénis","pene","polla","cazzo","Schwanz","Penis",
+  "penis","penis","penis","penis","penis","penis","penis","penis",
+  "член","хуй","фаллос","пиписька","kønsorgan","penis","pénis","penis",
+  "阴茎","陰莖","陰莖","陰茎","陰茎","陰茎","陰茎","陰茎",
+  "음경","음경","음경","penis","penis","penis","penis","penis",
+  "पेनिस","पेनिस","पेनिस","pene","pene","pene","penis","penis",
+  "عضو","عضو","penis","penis","penis","penis","penis","penis",
+  "penis","pénis","pene","cazzo","Schwanz","dick","cock","член"
+];
+const layer=document.getElementById('words');
+let visible=true;
+function build(){
+  layer.innerHTML='';
+  const count=innerWidth<600?48:86;
+  for(let i=0;i<count;i++){
+    const s=document.createElement('span');s.className='word';
+    s.textContent=terms[Math.floor(Math.random()*terms.length)];
+    s.style.left=(Math.random()*100)+'%';
+    s.style.top=(Math.random()*100)+'%';
+    s.style.fontSize=(12+Math.random()*35)+'px';
+    s.style.animationDelay=(Math.random()*1.8)+'s,'+(Math.random()*-8)+'s';
+    s.style.transform=`rotate(${Math.random()*50-25}deg)`;
+    layer.appendChild(s);
+    s.addEventListener('pointerdown', startDrag);
+  }
+}
+function startDrag(e){
+  const el=e.currentTarget;
+  const rect=el.getBoundingClientRect();
+  const offsetX=e.clientX-rect.left;
+  const offsetY=e.clientY-rect.top;
+  el.classList.add('dragging');
+  el.style.animation='none';
+  el.style.left=rect.left+'px';
+  el.style.top=rect.top+'px';
+  el.style.transform='none';
+  el.setPointerCapture(e.pointerId);
+  function move(ev){
+    el.style.left=(ev.clientX-offsetX)+'px';
+    el.style.top=(ev.clientY-offsetY)+'px';
+  }
+  function stop(){
+    el.classList.remove('dragging');
+    el.releasePointerCapture(e.pointerId);
+    el.removeEventListener('pointermove',move);
+    el.removeEventListener('pointerup',stop);
+    el.removeEventListener('pointercancel',stop);
+  }
+  el.addEventListener('pointermove',move);
+  el.addEventListener('pointerup',stop);
+  el.addEventListener('pointercancel',stop);
+}
+document.getElementById('again').addEventListener('click',build);
+document.getElementById('toggle').addEventListener('click',e=>{
+  visible=!visible;layer.style.display=visible?'block':'none';
+  e.currentTarget.textContent=visible?'СКРЫТЬ СЛОВА':'ПОКАЗАТЬ СЛОВА';
+});
+const teleportWord=document.getElementById('teleportWord');
+teleportWord.addEventListener('click',()=>{
+  const margin=24;
+  const w=teleportWord.offsetWidth;
+  const h=teleportWord.offsetHeight;
+  const maxX=Math.max(margin,innerWidth-w-margin);
+  const maxY=Math.max(margin,innerHeight-h-margin);
+  const x=margin+Math.random()*(maxX-margin);
+  const y=margin+Math.random()*(maxY-margin);
+  teleportWord.style.position='fixed';
+  teleportWord.style.left=x+'px';
+  teleportWord.style.top=y+'px';
+  teleportWord.style.zIndex='5';
+  teleportWord.style.fontSize='clamp(4rem,18vw,18rem)';
+});
+addEventListener('resize',build);build();
+</script>
+</body>
+</html>
